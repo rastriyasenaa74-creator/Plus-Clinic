@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Clinic Manager</title>
+<meta name="claude:search" content="A clinic and nursing home manager. Register patients, give OPD tokens, make bills, admit and discharge patients on beds, and set the clinic's name, logo and color. White-label hospital management app.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+:root{color-scheme:light;--c:#0f6b62;--bg:#f3f6f7;--s:#fff;--t:#17252b;--m:#5d6e75;--l:#d5dfe2;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#11191d;--s:#1a252a;--t:#e6eef0;--m:#9db0b7;--l:#314147}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#11191d;--s:#1a252a;--t:#e6eef0;--m:#9db0b7;--l:#314147}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font:15px/1.45 system-ui,sans-serif}
+header{background:var(--c);color:#fff;padding:14px 16px;display:flex;gap:12px;align-items:center}
+header img{width:44px;height:44px;object-fit:contain;background:#fff;border-radius:8px}h1{font-size:20px;margin:0}
+nav{display:flex;overflow-x:auto;background:var(--s);border-bottom:1px solid var(--l)}
+nav button{background:none;color:var(--m);border:0;border-bottom:3px solid transparent;border-radius:0}
+nav button[aria-current=page]{color:var(--t);border-color:var(--c);font-weight:700}
+main{max-width:820px;margin:auto;padding:16px}
+form{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-bottom:16px}
+input,select,textarea,button{font:inherit;padding:9px 11px;border:1px solid var(--l);border-radius:6px;background:var(--s);color:var(--t);min-width:0}
+button{background:var(--c);color:#fff;cursor:pointer;white-space:nowrap}
+.row{background:var(--s);border-bottom:1px solid var(--l);padding:10px 12px;display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+small{color:var(--m);display:block}.stats{display:flex;flex-wrap:wrap;gap:24px;margin-bottom:16px}.stats b{font-size:28px;display:block}
+textarea{width:100%;height:110px;margin:8px 0}
+.slip{background:#fff;color:#000;border:1px solid #999;padding:20px;max-width:420px;margin-bottom:12px}.slip img{max-height:60px}.slip h2{margin:4px 0}
+@media print{header,nav,.noprint,main>small{display:none}body{background:#fff}.slip{border:0}}
+body{font-family:Manrope,system-ui,sans-serif}header{padding:16px 24px}nav{position:sticky;top:0;z-index:2;padding:0 12px}nav button{padding:13px 14px}
+main{max-width:1000px;padding:28px 16px;min-height:65vh}h2{font-size:28px;line-height:1.2}
+.hero{padding:32px 0 40px;max-width:620px}.hero h2{font-size:clamp(32px,7vw,50px);margin:0 0 12px}.hero p{font-size:18px;color:var(--m)}
+.ghost{background:transparent;color:var(--t)}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+.card{background:var(--s);border:1px solid var(--l);border-top:4px solid var(--c);border-radius:8px;padding:16px}.card h3{margin:0}.card a{color:inherit}
+form.login{display:grid;grid-template-columns:1fr;max-width:360px;margin:auto}
+footer{border-top:1px solid var(--l);padding:20px 16px;text-align:center;color:var(--m)}@media print{footer{display:none}}
+</style><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;700&display=swap"></head><body>
+<header><img id="logo" alt="Logo" hidden><h1 id="name"></h1></header>
+<nav id="nav"></nav><main id="main"></main><footer id="foot"></footer>
+<script>
+// Paste your Apps Script web app URL (ends with /exec) between the quotes.
+const API_URL='';
+if(!window.google){const runner=(ok,fail)=>{const send=(fn,arg)=>fetch(API_URL,{method:'POST',body:JSON.stringify({fn,arg})}).then(r=>r.json()).then(r=>{if(r.error)throw new Error(r.error);if(ok)ok(r.ok)}).catch(e=>{if(fail)fail(e)});
+return{withSuccessHandler:f=>runner(f,fail),withFailureHandler:f=>runner(ok,f),api:a=>send('api',a),publicStats:()=>send('publicStats')}};
+window.google={script:{run:runner()}}}
+</script>
+<script>
+/* ===== EDIT YOUR DETAILS HERE ===== */
+const SITE={name:'Plus Tech',owner:'Your Name',role:'Founder',phone:'+91 00000 00000',email:'you@example.com',address:'Your office address',
+about:'Plus Tech builds simple software for clinics, nursing homes and their pharmacies.'};
+let page='Home',live=null;
+const card=(h,p)=>`<article class="card"><h3>${h}</h3><p>${p}</p></article>`;
+const pages={
+Home:()=>`<section class="hero"><h2>Run your clinic from one screen</h2><p>Patients, OPD tokens, beds, billing and pharmacy stock, with your own clinic name and logo.</p><button data-p="Contact">Request a demo</button> <button data-p="Login" class="ghost">Clinic login</button>${live===null?'':`<p><b>${live}</b> active ${live==1?'clinic':'clinics'} on ${SITE.name}</p>`}</section><div class="grid">${card('OPD and patients','Register patients, give tokens and print slips.')}${card('Beds and admissions','See who is admitted and which beds are free.')}${card('Billing','Make receipts and track pending payments.')}${card('Pharmacy','Track stock, expiry dates and medicine sales.')}</div>`,
+About:()=>`<h2>About us</h2><p>${SITE.about}</p><div class="grid">${card(SITE.owner,SITE.role+', '+SITE.name)}</div>`,
+Contact:()=>`<h2>Contact us</h2><div class="grid">${card('Phone',`<a href="tel:${SITE.phone.replace(/ /g,'')}">${SITE.phone}</a>`)}${card('WhatsApp',`<a target="_blank" href="https://wa.me/${SITE.phone.replace(/\D/g,'')}">Message us</a>`)}${card('Email',`<a target="_blank" href="mailto:${SITE.email}">${SITE.email}</a>`)}${card('Address',SITE.address)}</div>`,
+Login:()=>`<form data-f="login" class="card login"><h2>Log in</h2>${inp('cid','Clinic ID (blank for admin)','text','')}${inp('pw','Password','password')}<button>Log in</button></form>`};
+const COLL=['pat','opd','bill','adm','med'];
+let d={set:{name:'Plus Tech',color:'#0f6b62',logo:'',beds:10},pat:[],opd:[],bill:[],adm:[],med:[]},tab='Dashboard',msg='',rc='',auth=null,isAdmin=false,clinics=[],snap={};
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const today=()=>new Date().toLocaleDateString('en-CA');
+function call(req,ok){google.script.run.withSuccessHandler(ok).withFailureHandler(e=>{msg=e.message;draw()}).api(Object.assign({},auth,req))}
+function take(r){msg='';isAdmin=r.admin;clinics=r.clinics;if(r.data){d=r.data;snap={};COLL.forEach(n=>d[n].forEach(x=>snap[n+x.id]=JSON.stringify(x)))}else tab='Admin';draw()}
+function save(){const changed={},sent={};COLL.forEach(n=>changed[n]=d[n].filter(x=>{const j=JSON.stringify(x);if(snap[n+x.id]===j)return false;sent[n+x.id]=j;return true}));
+call({act:'save',set:d.set,changed},()=>{Object.assign(snap,sent)})}
+const who=id=>id?esc((d.pat.find(p=>p.id==id)||{}).name||'?'):'Walk-in customer';
+const pick=()=>`<select name="pid" required><option value="">Select patient</option>${d.pat.map(p=>`<option value="${p.id}">${esc(p.name)} (${esc(p.phone)})</option>`).join('')}</select>`;
+const inp=(n,l,t='text',r='required')=>`<input name="${n}" type="${t}" placeholder="${l}" aria-label="${l}" ${r}>`;
+const row=(a,b,btn='')=>`<div class="row"><div>${a}<small>${b}</small></div>${btn}</div>`;
+const act=(a,id,l)=>`<button data-a="${a}" data-id="${id}">${l}</button>`;
+const list=(h,e)=>h.join('')||`<p>${e}</p>`;
+const views={
+Receipt(){return `<div class="slip">${d.set.logo?`<img src="${esc(d.set.logo)}" alt="">`:''}<h2>${esc(d.set.name)}</h2>${rc}</div><div class="noprint">${false?'<p>To print or save as PDF, use Export, then PDF, at the top of this page.</p>':'<button data-a="print">Print</button>'}</div>`},
+Admin(){return `<form data-f="clinic">${inp('name','Clinic name')}${inp('newId','Clinic ID (for login)')}${inp('newPw','Clinic password')}${inp('fee','Monthly fee ₹','number')}<button>Add clinic</button></form><div class="stats"><div><b>${clinics.filter(c=>c.on).length}</b>Active clinics</div><div><b>${clinics.filter(c=>!c.on).length}</b>Inactive</div><div><b>${clinics.length}</b>Total</div></div><p>Monthly fees from active clinics: ₹${clinics.filter(c=>c.on).reduce((s,c)=>s+c.fee,0)}</p>`+list(clinics.map(c=>row(esc(c.name),`ID ${esc(c.id)}, ₹${c.fee} per month, ${c.on?'active':'inactive'}`,`<span><button data-a="open" data-id="${esc(c.id)}">Open</button> <button data-a="toggle" data-id="${esc(c.id)}">${c.on?'Deactivate':'Activate'}</button></span>`)),'No clinics yet.')},
+Dashboard(){const t=today(),paid=d.bill.filter(b=>b.paidOn==t).reduce((s,b)=>s+b.amt,0),due=d.bill.filter(b=>!b.paidOn).reduce((s,b)=>s+b.amt,0),used=d.adm.filter(a=>!a.out).length;
+return `<div class="stats">${[['OPD tokens today',d.opd.filter(o=>o.date==t).length],['Free beds',d.set.beds-used],['Collected today','₹'+paid],['Amount due','₹'+due],['Total patients',d.pat.length]].map(x=>`<div><b>${x[1]}</b>${x[0]}</div>`).join('')}</div>`},
+Patients(){return `<form data-f="pat">${inp('name','Patient name')}${inp('age','Age','number')}<select name="sex"><option>Male</option><option>Female</option><option>Other</option></select>${inp('phone','Mobile','tel')}<button>Add patient</button></form>`+list(d.pat.map(p=>row(esc(p.name),`${esc(p.age)} years, ${esc(p.sex)}, ${esc(p.phone)}`)).reverse(),'Add your first patient above.')},
+OPD(){return `<form data-f="opd">${pick()}${inp('doc','Doctor')}${inp('note','Illness / medicines / follow-up','text','')}<button>Create token</button></form>`+list(d.opd.filter(o=>o.date==today()).map(o=>row(`Token ${o.token}: ${who(o.pid)}`,`Dr. ${esc(o.doc)}. ${esc(o.note)}`,(o.done?'Seen':act('done',o.id,'Mark as seen'))+' '+act('ro',o.id,'Print slip'))),'No tokens today.')},
+Billing(){return `<form data-f="bill">${pick()}${inp('item','Charge for (fee, test)')}${inp('amt','Amount ₹','number','required min="1"')}<button>Create bill</button></form>`+list(d.bill.map(b=>row(`${who(b.pid)}: ₹${b.amt}`,esc(b.item),(b.paidOn?'Paid '+b.paidOn:act('pay',b.id,'Mark as paid'))+' '+act('rb',b.id,'Receipt'))).reverse(),'No bills yet.')},
+Beds(){return `<form data-f="adm">${pick()}${inp('bed','Bed number','number',`required min="1" max="${d.set.beds}"`)}${inp('note','Diagnosis / nursing note','text','')}<button>Admit</button></form>`+list(d.adm.map(a=>row(`Bed ${esc(a.bed)}: ${who(a.pid)}`,`Admit ${a.date}. ${esc(a.note)}`,a.out?'Discharge '+a.out:act('out',a.id,'Discharge'))).reverse(),'No patients admitted.')},
+Pharmacy(){const m=d.med||=[],t=today(),soon=new Date(Date.now()+90*864e5).toLocaleDateString('en-CA');
+return `<form data-f="med">${inp('name','Medicine name')}${inp('batch','Batch number')}<label>Expiry date${inp('exp','Expiry date','date')}</label>${inp('qty','Quantity','number','required min="1"')}${inp('price','Price per unit ₹','number','required min="0" step="0.01"')}<button>Add stock</button></form><form data-f="sale"><select name="mid" required><option value="">Select medicine to sell</option>${m.filter(x=>x.qty>0&&x.exp>=t).map(x=>`<option value="${x.id}">${esc(x.name)} (${esc(x.batch)}), ${x.qty} left</option>`).join('')}</select>${inp('qty','Quantity sold','number','required min="1"')}<button>Sell and bill</button></form>`+list(m.map(x=>row(`${esc(x.name)}, batch ${esc(x.batch)}`,`${x.qty} in stock, ₹${x.price} each, expiry ${esc(x.exp)}`,`<b>${x.exp<t?'Expired':x.exp<=soon?'Expires within 90 days':x.qty<10?'Low stock':''}</b>`)),'No medicines yet. Add stock above.')},
+Settings(){const s=d.set;return `<form data-f="set"><label>Clinic name<input name="name" value="${esc(s.name)}" required></label><label>Total beds<input name="beds" type="number" min="0" value="${s.beds}"></label><label>Color<input name="color" type="color" value="${esc(s.color)}"></label><label>Logo<input name="logo" type="file" accept="image/*"></label><button>Save settings</button></form>`}};
+const labels={Beds:'Beds and admissions'};
+function draw(){if(!auth){$('name').textContent=SITE.name;document.title=SITE.name;document.documentElement.style.setProperty('--c','#0f6b62');$('logo').hidden=true;$('nav').innerHTML=Object.keys(pages).map(k=>`<button data-p="${k}" ${k==page?'aria-current="page"':''}>${k}</button>`).join('');$('main').innerHTML=(msg?`<p role="alert">${esc(msg)}</p>`:'')+pages[page]();$('foot').textContent=SITE.name+', '+SITE.address+'. Phone '+SITE.phone;return}$('foot').textContent='Powered by '+SITE.name;$('name').textContent=d.set.name;document.title='Plus Tech: '+d.set.name;document.documentElement.style.setProperty('--c',d.set.color);
+$('logo').hidden=!d.set.logo;if(d.set.logo)$('logo').src=d.set.logo;
+$('nav').innerHTML=Object.keys(views).filter(k=>k!='Receipt'&&(k!='Admin'||isAdmin)&&(k=='Admin'||auth.cid)).map(k=>`<button data-t="${k}" ${k==tab?'aria-current="page"':''}>${labels[k]||k}</button>`).join('')+'<button data-a="logout">Log out</button>';
+$('main').innerHTML=(msg?`<p role="alert">${esc(msg)}</p>`:'')+views[tab]()}
+function done(){save();draw()}
+document.addEventListener('submit',e=>{e.preventDefault();const f=e.target,k=f.dataset.f,v=Object.fromEntries(new FormData(f));
+if(k=='login'){auth={cid:v.cid.trim(),pw:v.pw};msg='Loading...';$('main').textContent=msg;return google.script.run.withSuccessHandler(r=>{tab='Dashboard';take(r)}).withFailureHandler(e=>{auth=null;msg=e.message;draw()}).api(auth)}
+if(k=='clinic')return call(Object.assign({act:'addClinic'},v,{cid:''}),take);
+if(k=='sale'){const m=d.med.find(x=>x.id==v.mid),n=+v.qty;if(!m||n>m.qty){msg='Not enough stock.';return draw()}m.qty-=n;d.bill.push({id:Date.now(),pid:'',item:m.name+' x '+n,amt:Math.round(n*m.price*100)/100,paidOn:today()});return done()}
+if(k=='med'){v.qty=+v.qty;v.price=+v.price}
+if(k=='set'){const file=v.logo;Object.assign(d.set,{name:v.name,color:v.color,beds:+v.beds});
+if(file&&file.size){const img=new Image();img.onload=()=>{const c=document.createElement('canvas'),r=Math.min(1,120/Math.max(img.width,img.height));c.width=img.width*r;c.height=img.height*r;c.getContext('2d').drawImage(img,0,0,c.width,c.height);d.set.logo=c.toDataURL();done()};img.src=URL.createObjectURL(file);return}return done()}
+v.id=Date.now();
+if(k=='opd'){v.date=today();v.token=d.opd.filter(o=>o.date==v.date).length+1}
+if(k=='bill')v.amt=+v.amt;
+if(k=='adm'){if(d.adm.some(a=>!a.out&&(+a.bed==+v.bed||a.pid==v.pid))){msg='This bed is occupied or the patient is already admitted.';return draw()}v.date=today()}
+d[k].push(v);done()});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+if(b.dataset.p){page=b.dataset.p;msg='';return draw()}
+if(b.dataset.t){tab=b.dataset.t;msg='';return draw()}
+const a=b.dataset.a,id=b.dataset.id;if(!a)return;
+if(a=='print')return window.print();
+if(a=='logout'){auth=null;isAdmin=false;tab='Dashboard';msg='';return draw()}
+if(a=='open'){auth.cid=id;return call({},r=>{tab='Dashboard';take(r)})}
+if(a=='toggle'){const c=auth.cid;return call({act:'toggle',target:id,cid:''},r=>{clinics=r.clinics;draw()})}
+if(a=='rb'){
+const b=d.bill.find(x=>x.id==id);rc=`<p>Receipt date: ${today()}<br>Patient: ${who(b.pid)}</p><p>${esc(b.item)}</p><h2>Total: ₹${b.amt}</h2><p>${b.paidOn?'Paid on '+b.paidOn:'Payment due'}</p>`;tab='Receipt';return draw()}
+if(a=='ro'){const o=d.opd.find(x=>x.id==id);rc=`<p>Date: ${o.date}<br>Token: ${o.token}<br>Patient: ${who(o.pid)}<br>Doctor: ${esc(o.doc)}</p><p>${esc(o.note)}</p><p style="height:220px">Rx</p><p>Signature:</p>`;tab='Receipt';return draw()}
+if(a=='done')d.opd.find(o=>o.id==id).done=true;
+if(a=='pay')d.bill.find(o=>o.id==id).paidOn=today();
+if(a=='out')d.adm.find(o=>o.id==id).out=today();
+done()});
+draw();
+if(window.google)google.script.run.withSuccessHandler(n=>{live=n;if(!auth&&page=='Home')draw()}).publicStats();
+</script></body></html>
