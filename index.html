@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
-<title>Clinic Manager</title>
+<title>Plus Tech</title>
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0f6b62"><link rel="apple-touch-icon" href="icon-192.png">
 <meta name="claude:search" content="A clinic and nursing home manager. Register patients, give OPD tokens, make bills, admit and discharge patients on beds, and set the clinic's name, logo and color. White-label hospital management app.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>
@@ -42,7 +43,7 @@ window.google={script:{run:runner()}}}
 </script>
 <script>
 /* ===== EDIT YOUR DETAILS HERE ===== */
-const SITE={name:'Plus Tech',owner:'MR. VIKKI KUMAR',role:'Founder',phone:'+91 8057591702',email:'vivekrathor620@gmail.com',
+const SITE={name:'Plus Tech',owner:'VIKKI KUMAR',role:'Founder',phone:'+91 80575 91702',email:'vivekrathother620@gmail.com',
 about:'Plus Tech creates practical, user-friendly software solutions tailored for clinics, nursing homes, and their pharmacies.
 We understand that medical staff need tools that work fast without steep learning curves. From streamlining patient appointments and OPD/IPD billing to tracking pharmacy stock accurately, our software brings everyday operations together in one clean platform.'};
 let page='Home',live=null;
@@ -134,4 +135,5 @@ if(a=='out')d.adm.find(o=>o.id==id).out=today();
 done()});
 draw();
 if(window.google)google.script.run.withSuccessHandler(n=>{live=n;if(!auth&&page=='Home')draw()}).publicStats();
-</script></body></html>
+</script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
+</body></html>
