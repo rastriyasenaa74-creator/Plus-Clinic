@@ -34,7 +34,7 @@ footer{border-top:1px solid var(--l);padding:20px 16px;text-align:center;color:v
 <nav id="nav"></nav><main id="main"></main><footer id="foot"></footer>
 <script>
 // Paste your Apps Script web app URL (ends with /exec) between the quotes.
-const API_URL='';
+const API_URL='https://script.google.com/macros/s/AKfycbwjfddFxOPdWY6SBfoKg44lu5mVj9hfIfxBckyrUWrg4JgMmhNErTo4u20dGrLVUuII/exec';
 if(!window.google){const runner=(ok,fail)=>{const send=(fn,arg)=>fetch(API_URL,{method:'POST',body:JSON.stringify({fn,arg})}).then(r=>r.json()).then(r=>{if(r.error)throw new Error(r.error);if(ok)ok(r.ok)}).catch(e=>{if(fail)fail(e)});
 return{withSuccessHandler:f=>runner(f,fail),withFailureHandler:f=>runner(ok,f),api:a=>send('api',a),publicStats:()=>send('publicStats')}};
 window.google={script:{run:runner()}}}
