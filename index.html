@@ -49,7 +49,7 @@ const pages={
 Home:()=>`<section class="hero"><h2>Run your clinic from one screen</h2><p>Patients, OPD tokens, beds, billing and pharmacy stock, with your own clinic name and logo.</p><button data-p="Contact">Request a demo</button> <button data-p="Login" class="ghost">Clinic login</button>${live===null?'':`<p><b>${live}</b> active ${live==1?'clinic':'clinics'} on ${SITE.name}</p>`}</section><div class="grid">${card('OPD and patients','Register patients, give tokens and print slips.')}${card('Beds and admissions','See who is admitted and which beds are free.')}${card('Billing','Make receipts and track pending payments.')}${card('Pharmacy','Track stock, expiry dates and medicine sales.')}</div>`,
 About:()=>`<h2>About us</h2><p>${SITE.about}</p><div class="grid">${card(SITE.owner,SITE.role+', '+SITE.name)}</div>`,
 Contact:()=>`<h2>Contact us</h2><div class="grid">${card('Phone',`<a href="tel:${SITE.phone.replace(/ /g,'')}">${SITE.phone}</a>`)}${card('WhatsApp',`<a target="_blank" href="https://wa.me/${SITE.phone.replace(/\D/g,'')}">Message us</a>`)}${card('Email',`<a target="_blank" href="mailto:${SITE.email}">${SITE.email}</a>`)}${card('Address',SITE.address)}</div>`,
-Login:()=>`<form data-f="login" class="card login"><h2>Log in</h2>${inp('cid','Clinic ID (blank for admin)','text','')}${inp('pw','Password','password')}<button>Log in</button></form>`};
+Login:()=>`<form data-f="login" class="card login"><h2>Log in</h2>${inp('cid','Clinic ID or admin ID','text','')}${inp('pw','Password','password')}<button>Log in</button></form>`};
 const COLL=['pat','opd','bill','adm','med'];
 let d={set:{name:'Plus Tech',color:'#0f6b62',logo:'',beds:10},pat:[],opd:[],bill:[],adm:[],med:[]},tab='Dashboard',msg='',rc='',auth=null,isAdmin=false,clinics=[],snap={};
 const $=i=>document.getElementById(i);
@@ -84,7 +84,7 @@ $('nav').innerHTML=Object.keys(views).filter(k=>k!='Receipt'&&(k!='Admin'||isAdm
 $('main').innerHTML=(msg?`<p role="alert">${esc(msg)}</p>`:'')+views[tab]()}
 function done(){save();draw()}
 document.addEventListener('submit',e=>{e.preventDefault();const f=e.target,k=f.dataset.f,v=Object.fromEntries(new FormData(f));
-if(k=='login'){auth={cid:v.cid.trim(),pw:v.pw};msg='Loading...';$('main').textContent=msg;return google.script.run.withSuccessHandler(r=>{tab='Dashboard';take(r)}).withFailureHandler(e=>{auth=null;msg=e.message;draw()}).api(auth)}
+if(k=='login'){const id=v.cid.trim();auth={cid:id.toLowerCase()==='plus tech'?'':id,pw:v.pw};msg='Loading...';$('main').textContent=msg;return google.script.run.withSuccessHandler(r=>{tab='Dashboard';take(r)}).withFailureHandler(e=>{auth=null;msg=e.message;draw()}).api(auth)}
 if(k=='clinic')return call(Object.assign({act:'addClinic'},v,{cid:''}),take);
 if(k=='sale'){const m=d.med.find(x=>x.id==v.mid),n=+v.qty;if(!m||n>m.qty){msg='Not enough stock.';return draw()}m.qty-=n;d.bill.push({id:Date.now(),pid:'',item:m.name+' x '+n,amt:Math.round(n*m.price*100)/100,paidOn:today()});return done()}
 if(k=='med'){v.qty=+v.qty;v.price=+v.price}
