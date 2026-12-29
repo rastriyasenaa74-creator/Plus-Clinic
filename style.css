@@ -28,3 +28,5 @@ footer{border-top:1px solid var(--l);padding:20px 16px;text-align:center;color:v
 nav{flex-wrap:wrap;overflow:visible}
 nav button{flex:0 0 auto}
 @media(max-width:600px){nav{position:static;padding:0 4px}nav button{padding:10px}}
+nav{flex-wrap:wrap;overflow:visible}
+nav button{flex:0 0 auto}
