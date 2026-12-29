@@ -4,14 +4,19 @@ if(!window.google){const runner=(ok,fail)=>{const send=(fn,arg)=>fetch(API_URL,{
 return{withSuccessHandler:f=>runner(f,fail),withFailureHandler:f=>runner(ok,f),api:a=>send('api',a),publicStats:()=>send('publicStats')}};
 window.google={script:{run:runner()}}};
 /* ===== EDIT YOUR DETAILS HERE ===== */
-const SITE={name:'Plus Tech',owner:'Your Name',role:'Founder',phone:'+91 00000 00000',email:'you@example.com',address:'Your office address',
-about:'Plus Tech builds simple software for clinics, nursing homes and their pharmacies.'};
+const SITE={name:'Plus Tech',owner:'VIKKI KUMAR',role:'Founder',phone:'+91 80575 91702',email:'vivekrathor620@gmail.com',address:'Amroha',
+about:`<p>At Plus Tech, we build simple, fast, and easy-to-use software designed specifically for clinics, nursing homes, and their pharmacies.</p>
+<p>Running a healthcare facility comes with enough challenges—your software shouldn't be one of them. Whether it’s managing patient records, streamlining OPD billing, or tracking pharmacy stock, our solutions keep everything connected in one place without unnecessary complexity.</p>
+<h3>Why Healthcare Providers Choose Us</h3>
+<ul><li><b>Easy to Learn:</b> Clean interfaces that your staff and pharmacists can start using from day one.</li>
+<li><b>All-in-One Workflow:</b> Seamless coordination between the doctor’s desk, nursing station, and pharmacy counter.</li>
+<li><b>Built for Reliability:</b> Fast, dependable support so your clinic never slows down.</li></ul>`};
 const FILES={Home:'./',About:'about.html',Contact:'contact.html',Login:'login.html'};
 let page=document.body.dataset.page,live=null;
 const card=(h,p)=>`<article class="card"><h3>${h}</h3><p>${p}</p></article>`;
 const pages={
 Home:()=>`<section class="hero"><h2>Run your clinic from one screen</h2><p>Patients, OPD tokens, beds, billing and pharmacy stock, with your own clinic name and logo.</p><button data-p="Contact">Request a demo</button> <button data-p="Login" class="ghost">Clinic login</button>${live===null?'':`<p><b>${live}</b> active ${live==1?'clinic':'clinics'} on ${SITE.name}</p>`}</section><div class="grid">${card('OPD and patients','Register patients, give tokens and print slips.')}${card('Beds and admissions','See who is admitted and which beds are free.')}${card('Billing','Make receipts and track pending payments.')}${card('Pharmacy','Track stock, expiry dates and medicine sales.')}</div>`,
-About:()=>`<h2>About us</h2><p>${SITE.about}</p><div class="grid">${card(SITE.owner,SITE.role+', '+SITE.name)}</div>`,
+About:()=>`<h2>About us</h2>${SITE.about}<div class="grid">${card(SITE.owner,SITE.role+', '+SITE.name+'<br><br><i>“Our goal at Plus Tech is simple: remove technical friction from clinics and pharmacies so doctors and staff can focus 100% on patient care.”</i>')}</div>`,
 Contact:()=>`<h2>Contact us</h2><div class="grid">${card('Phone',`<a href="tel:${SITE.phone.replace(/ /g,'')}">${SITE.phone}</a>`)}${card('WhatsApp',`<a target="_blank" href="https://wa.me/${SITE.phone.replace(/\D/g,'')}">Message us</a>`)}${card('Email',`<a target="_blank" href="mailto:${SITE.email}">${SITE.email}</a>`)}${card('Address',SITE.address)}</div>`,
 Login:()=>`<form data-f="login" class="card login"><h2>Log in</h2>${inp('cid','Clinic ID or admin ID','text','')}${inp('pw','Password','password','required autocomplete="new-password"')}<button>Log in</button></form>`};
 const COLL=['pat','opd','bill','adm','med','pur'];
