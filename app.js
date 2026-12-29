@@ -24,6 +24,11 @@ let d={set:{name:'Plus Tech',color:'#0f6b62',logo:'',beds:10},pat:[],opd:[],bill
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const today=()=>new Date().toLocaleDateString('en-CA');
+function store(n){try{return window[n]}catch(e){return null}}
+function remember(a,admin){try{store(admin?'sessionStorage':'localStorage').setItem('ptAuth',JSON.stringify(a))}catch(e){}}
+function forget(){['sessionStorage','localStorage'].forEach(n=>{try{store(n).removeItem('ptAuth')}catch(e){}})}
+function saved(){for(const n of ['sessionStorage','localStorage']){try{const a=JSON.parse(store(n).getItem('ptAuth'));if(a)return a}catch(e){}}return null}
+function login(a){auth=a;msg='Loading...';$('main').textContent=msg;google.script.run.withSuccessHandler(r=>{remember({cid:auth.cid,pw:auth.pw},r.admin&&!auth.cid);tab='Dashboard';take(r)}).withFailureHandler(e=>{if(/Wrong|inactive/.test(e.message))forget();auth=null;msg=e.message;draw()}).api(auth)}
 function call(req,ok){google.script.run.withSuccessHandler(ok).withFailureHandler(e=>{msg=e.message;draw()}).api(Object.assign({},auth,req))}
 function take(r){msg='';isAdmin=r.admin;clinics=r.clinics;if(r.data){cart=[];d=r.data;snap={};COLL.forEach(n=>d[n].forEach(x=>snap[n+x.id]=JSON.stringify(x)))}else tab='Admin';draw()}
 function save(){const changed={},sent={};COLL.forEach(n=>changed[n]=d[n].filter(x=>{const j=JSON.stringify(x);if(snap[n+x.id]===j)return false;sent[n+x.id]=j;return true}));
@@ -70,7 +75,7 @@ function done(){save();draw()}
 document.addEventListener('change',e=>{const id=e.target.dataset&&e.target.dataset.mode;if(id)call({act:'mode',target:id,mode:e.target.value,cid:''},r=>{clinics=r.clinics;if(auth.cid==id)d.set.mode=e.target.value;draw()})});
 document.addEventListener('input',e=>{const c=e.target.dataset.c;if(c)buyer[c]=e.target.value});
 document.addEventListener('submit',e=>{e.preventDefault();const f=e.target,k=f.dataset.f;let v=Object.fromEntries(new FormData(f));
-if(k=='login'){const id=v.cid.trim();auth={cid:id.toLowerCase()==='plus tech'?'':id,pw:v.pw};msg='Loading...';$('main').textContent=msg;return google.script.run.withSuccessHandler(r=>{tab='Dashboard';take(r)}).withFailureHandler(e=>{auth=null;msg=e.message;draw()}).api(auth)}
+if(k=='login'){const id=v.cid.trim();return login({cid:id.toLowerCase()==='plus tech'?'':id,pw:v.pw})}
 if(k=='clinic')return call(Object.assign({act:'addClinic'},v,{cid:''}),take);
 if(k=='sale'){const m=d.med.find(x=>x.id==v.mid),q=+v.qty,used=cart.filter(x=>x.id==v.mid).reduce((t,x)=>t+x.q,0);if(!m||q+used>m.qty){msg='Not enough stock.';return draw()}msg='';cart.push({id:m.id,n:m.name,b:m.batch,e:m.exp,h:m.hsn||'',g:+m.gst||0,p:+m.price,q});return draw()}
 if(k=='checkout'){if(!cart.length){msg='Add at least one medicine first.';return draw()}v={cust:buyer.cust.trim(),mob:buyer.mob.trim()};buyer={cust:'',mob:''};msg='';cart.forEach(x=>d.med.find(m=>m.id==x.id).qty-=x.q);const b={id:Date.now(),no:d.bill.length+1,pid:'',cust:[v.cust,v.mob].filter(Boolean).join(', '),item:cart.map(x=>x.n+' x '+x.q).join(', '),lines:JSON.stringify(cart),amt:Math.round(cart.reduce((t,x)=>t+x.q*x.p,0)*100)/100,paidOn:today()};d.bill.push(b);cart=[];save();rc=receipt(b);tab='Receipt';return draw()}
@@ -87,7 +92,7 @@ if(b.dataset.p){location.href=FILES[b.dataset.p];return}
 if(b.dataset.t){tab=b.dataset.t;msg='';return draw()}
 const a=b.dataset.a,id=b.dataset.id;if(!a)return;
 if(a=='print')return window.print();
-if(a=='logout'){auth=null;isAdmin=false;tab='Dashboard';msg='';return draw()}
+if(a=='logout'){forget();auth=null;isAdmin=false;tab='Dashboard';msg='';return draw()}
 if(a=='open'){auth.cid=id;return call({},r=>{tab='Dashboard';take(r)})}
 if(a=='toggle'){const c=auth.cid;return call({act:'toggle',target:id,cid:''},r=>{clinics=r.clinics;draw()})}
 if(a=='rb'){rc=receipt(d.bill.find(x=>x.id==id));tab='Receipt';return draw()}
@@ -100,5 +105,6 @@ if(a=='pay')d.bill.find(o=>o.id==id).paidOn=today();
 if(a=='out')d.adm.find(o=>o.id==id).out=today();
 done()});
 draw();
+if(saved()){if(page=='Login')login(saved());else if(page=='Home')location.replace('login.html')}
 if(window.google)google.script.run.withSuccessHandler(n=>{live=n;if(!auth&&page=='Home')draw()}).publicStats();;
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
