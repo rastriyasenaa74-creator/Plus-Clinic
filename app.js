@@ -1,7 +1,7 @@
 // Paste your Apps Script web app URL (ends with /exec) between the quotes.
 const API_URL='https://script.google.com/macros/s/AKfycbwjfddFxOPdWY6SBfoKg44lu5mVj9hfIfxBckyrUWrg4JgMmhNErTo4u20dGrLVUuII/exec';
 if(!window.google){const runner=(ok,fail)=>{const send=(fn,arg)=>fetch(API_URL,{method:'POST',body:JSON.stringify({fn,arg})}).then(r=>r.json()).then(r=>{if(r.error)throw new Error(r.error);if(ok)ok(r.ok)}).catch(e=>{if(fail)fail(e)});
-return{withSuccessHandler:f=>runner(f,fail),withFailureHandler:f=>runner(ok,f),api:a=>send('api',a),publicStats:()=>send('publicStats')}};
+return{withSuccessHandler:f=>runner(f,fail),withFailureHandler:f=>runner(ok,f),api:a=>send('api',a),publicStats:()=>send('publicStats'),publicGallery:()=>send('publicGallery')}};
 window.google={script:{run:runner()}}};
 /* ===== EDIT YOUR DETAILS HERE ===== */
 const SITE={name:'Plus Tech',owner:'VIKKI KUMAR',role:'Founder',phone:'+91 80575 91702',email:'vivekrathor620@gmail.com',address:'Amroha',
@@ -15,17 +15,23 @@ const FILES={Home:'./',About:'about.html',Contact:'contact.html',Login:'login.ht
 let page=document.body.dataset.page,live=null;
 const card=(h,p)=>`<article class="card"><h3>${h}</h3><p>${p}</p></article>`;
 const pages={
-Home:()=>`<section class="hero"><h2>Run your clinic from one screen</h2><p>Patients, OPD tokens, beds, billing and pharmacy stock, with your own clinic name and logo.</p><button data-p="Contact">Request a demo</button> <button data-p="Login" class="ghost">Clinic login</button>${live===null?'':`<p><b>${live}</b> active ${live==1?'clinic':'clinics'} on ${SITE.name}</p>`}</section><div class="grid">${card('OPD and patients','Register patients, give tokens and print slips.')}${card('Beds and admissions','See who is admitted and which beds are free.')}${card('Billing','Make receipts and track pending payments.')}${card('Pharmacy','Track stock, expiry dates and medicine sales.')}</div>`,
+Home:()=>`<section class="hero"><h2>Run your clinic from one screen</h2><p>Patients, OPD tokens, beds, billing and pharmacy stock, with your own clinic name and logo.</p><button data-p="Contact">Request a demo</button> <button data-p="Login" class="ghost">Clinic login</button>${live===null?'':`<p><b>${live}</b> active ${live==1?'clinic':'clinics'} on ${SITE.name}</p>`}</section><div class="grid">${card('OPD and patients','Register patients, give tokens and print slips.')}${card('Beds and admissions','See who is admitted and which beds are free.')}${card('Billing','Make receipts and track pending payments.')}${card('Pharmacy','Track stock, expiry dates and medicine sales.')}</div>${photos.length?'<h2>Gallery</h2>'+figs(false):''}`,
 About:()=>`<h2>About us</h2>${SITE.about}<div class="grid">${card(SITE.owner,SITE.role+', '+SITE.name+'<br><br><i>“Our goal at Plus Tech is simple: remove technical friction from clinics and pharmacies so doctors and staff can focus 100% on patient care.”</i>')}</div>`,
 Contact:()=>`<h2>Contact us</h2><div class="grid">${card('Phone',`<a href="tel:${SITE.phone.replace(/ /g,'')}">${SITE.phone}</a>`)}${card('WhatsApp',`<a target="_blank" href="https://wa.me/${SITE.phone.replace(/\D/g,'')}">Message us</a>`)}${card('Email',`<a target="_blank" href="mailto:${SITE.email}">${SITE.email}</a>`)}${card('Address',SITE.address)}</div>`,
 Login:()=>`<form data-f="login" class="card login"><h2>Log in</h2>${inp('cid','Clinic ID or admin ID','text','')}${inp('pw','Password','password','required autocomplete="new-password"')}<button>Log in</button></form>`};
+let photos=[];
+const figs=admin=>`<div class="grid gallery">${photos.map(p=>`<figure><img src="${/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(p.img)?p.img:''}" alt="${esc(p.cap)}"><figcaption>${esc(p.cap)}</figcaption>${admin?`<button data-a="delphoto" data-id="${esc(p.id)}">Delete</button>`:''}</figure>`).join('')}</div>`;
+const daysLeft=due=>Math.round((new Date(due)-new Date(today()))/864e5);
+const dueText=n=>n<0?`overdue by ${-n} days`:n==0?'due today':`due in ${n} days`;
+function waLink(c){let p=String(c.phone).replace(/\D/g,'');if(p.length==10)p='91'+p;const t=`Hello ${c.name}, your ${SITE.name} monthly fee of ₹${c.fee} is ${c.due?dueText(daysLeft(c.due))+' (date '+c.due+')':'due'}. Please pay. Thank you. ${SITE.owner}, ${SITE.phone}`;return `https://wa.me/${p}?text=${encodeURIComponent(t)}`}
+const feeNote=()=>{const s=d.set;if(!s.due||!auth.cid||tab=='Admin'||tab=='Receipt'||daysLeft(s.due)>5)return '';return `<p class="feenote" role="alert">Your monthly fee of ₹${s.fee} is ${dueText(daysLeft(s.due))}. Please contact ${SITE.name}: ${SITE.phone}</p>`};
 const COLL=['pat','opd','bill','adm','med','pur'];
 let d={set:{name:'Plus Tech',color:'#0f6b62',logo:'',beds:10},pat:[],opd:[],bill:[],adm:[],med:[],pur:[]},tab='Dashboard',msg='',rc='',cart=[],buyer={cust:'',mob:''},auth=null,isAdmin=false,clinics=[],snap={};
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const today=()=>new Date().toLocaleDateString('en-CA');
 function store(n){try{return window[n]}catch(e){return null}}
-function remember(a,admin){try{store(admin?'sessionStorage':'localStorage').setItem('ptAuth',JSON.stringify(a))}catch(e){}}
+function remember(a,admin){try{store('localStorage').setItem('ptAuth',JSON.stringify(a))}catch(e){}}
 function forget(){['sessionStorage','localStorage'].forEach(n=>{try{store(n).removeItem('ptAuth')}catch(e){}})}
 function saved(){for(const n of ['sessionStorage','localStorage']){try{const a=JSON.parse(store(n).getItem('ptAuth'));if(a)return a}catch(e){}}return null}
 function login(a){auth=a;msg='Loading...';$('main').textContent=msg;google.script.run.withSuccessHandler(r=>{remember({cid:auth.cid,pw:auth.pw},r.admin&&!auth.cid);tab='Dashboard';take(r)}).withFailureHandler(e=>{if(/Wrong|inactive/.test(e.message))forget();auth=null;msg=e.message;draw()}).api(auth)}
@@ -51,7 +57,7 @@ const allowed=k=>!TABS[d.set.mode]||TABS[d.set.mode].includes(k);
 const opts=m=>Object.entries(MODES).map(([k,n])=>`<option value="${k}" ${k==m?'selected':''}>${n}</option>`).join('');
 const views={
 Receipt(){return `<div class="slip">${d.set.logo?`<img src="${esc(d.set.logo)}" alt="">`:''}<h2>${esc(d.set.name)}</h2><p>${esc(d.set.address)}${d.set.phone?'<br>Mobile: '+esc(d.set.phone):''}${d.set.gstin?'<br>GSTIN: '+esc(d.set.gstin):''}${d.set.dl?'<br>Drug licence no: '+esc(d.set.dl):''}</p>${rc}</div><div class="noprint">${false?'<p>To print or save as PDF, use Export, then PDF, at the top of this page.</p>':'<button data-a="print">Print</button>'}</div>`},
-Admin(){return `<form data-f="clinic">${inp('name','Clinic name')}${inp('newId','Clinic ID (for login)')}${inp('newPw','Clinic password')}${inp('fee','Monthly fee ₹','number')}<select name="mode" aria-label="Mode">${opts('clinic')}</select><button>Add client</button></form><div class="stats"><div><b>${clinics.filter(c=>c.on).length}</b>Active clinics</div><div><b>${clinics.filter(c=>!c.on).length}</b>Inactive</div><div><b>${clinics.length}</b>Total</div></div><p>Monthly fees from active clinics: ₹${clinics.filter(c=>c.on).reduce((s,c)=>s+c.fee,0)}</p>`+list(clinics.map(c=>row(esc(c.name),`ID ${esc(c.id)}, ₹${c.fee} per month, ${c.on?'active':'inactive'}`,`<span><select data-mode="${esc(c.id)}" aria-label="Mode">${opts(c.mode)}</select> <button data-a="open" data-id="${esc(c.id)}">Open</button> <button data-a="toggle" data-id="${esc(c.id)}">${c.on?'Deactivate':'Activate'}</button></span>`)),'No clinics yet.')},
+Admin(){return `<form data-f="clinic">${inp('name','Clinic name')}${inp('newId','Clinic ID (for login)')}${inp('newPw','Clinic password')}${inp('fee','Monthly fee ₹','number')}<select name="mode" aria-label="Mode">${opts('clinic')}</select><button>Add client</button></form><div class="stats"><div><b>${clinics.filter(c=>c.on).length}</b>Active clinics</div><div><b>${clinics.filter(c=>!c.on).length}</b>Inactive</div><div><b>${clinics.length}</b>Total</div></div><p>Monthly fees from active clinics: ₹${clinics.filter(c=>c.on).reduce((s,c)=>s+c.fee,0)}</p>`+list(clinics.map(c=>row(esc(c.name),`ID ${esc(c.id)}, ₹${c.fee} per month, ${c.on?'active':'inactive'}`,`<span><label>Fee due date <input type="date" data-due="${esc(c.id)}" value="${esc(c.due)}"></label> <button data-a="paid" data-id="${esc(c.id)}">Paid, add 1 month</button> <a target="_blank" href="${waLink(c)}">Send WhatsApp reminder</a>${c.due&&daysLeft(c.due)<=5?` <b>Fee ${dueText(daysLeft(c.due))}</b>`:''} <select data-mode="${esc(c.id)}" aria-label="Mode">${opts(c.mode)}</select> <button data-a="open" data-id="${esc(c.id)}">Open</button> <button data-a="toggle" data-id="${esc(c.id)}">${c.on?'Deactivate':'Activate'}</button></span>`)),'No clinics yet.')+`<h2>Home page gallery</h2><form data-f="photo"><input name="photo" type="file" accept="image/*" aria-label="Photo" required><input name="cap" placeholder="Caption (optional)" aria-label="Caption" maxlength="80"><button>Upload photo</button></form>`+figs(true)},
 Dashboard(){if(d.set.mode=='medical'){const t=today(),sum=(a,f)=>money(a.filter(f).reduce((s,x)=>s+x.amt,0)),m=d.med||[];return `<div class="stats">${[['Sales today',sum(d.bill,b=>b.paidOn==t)],['Purchases today',sum(d.pur||[],p=>p.date==t)],['Stock items',m.filter(x=>x.qty>0).length],['Low stock',m.filter(x=>x.qty<10).length],['Expired',m.filter(x=>x.qty>0&&x.exp<t).length]].map(x=>`<div><b>${x[1]}</b>${x[0]}</div>`).join('')}</div>`}
 const t=today(),paid=d.bill.filter(b=>b.paidOn==t).reduce((s,b)=>s+b.amt,0),due=d.bill.filter(b=>!b.paidOn).reduce((s,b)=>s+b.amt,0),used=d.adm.filter(a=>!a.out).length;
 return `<div class="stats">${[['OPD tokens today',d.opd.filter(o=>o.date==t).length],['Free beds',d.set.beds-used],['Collected today','₹'+paid],['Amount due','₹'+due],['Total patients',d.pat.length]].map(x=>`<div><b>${x[1]}</b>${x[0]}</div>`).join('')}</div>`},
@@ -70,12 +76,15 @@ const labels={Pharmacy:'Sale and stock',Beds:'Beds and admissions'};
 function draw(){if(!auth){$('name').textContent=SITE.name;document.title=page+' | '+SITE.name;document.documentElement.style.setProperty('--c','#0f6b62');$('logo').hidden=true;$('nav').innerHTML=Object.keys(pages).map(k=>`<button data-p="${k}" ${k==page?'aria-current="page"':''}>${k}</button>`).join('');$('main').innerHTML=(msg?`<p role="alert">${esc(msg)}</p>`:'')+pages[page]();$('foot').textContent=SITE.name+', '+SITE.address+'. Phone '+SITE.phone;return}$('foot').textContent='Powered by '+SITE.name;$('name').textContent=d.set.name;document.title='Plus Tech: '+d.set.name;document.documentElement.style.setProperty('--c',d.set.color);
 $('logo').hidden=!d.set.logo;if(d.set.logo)$('logo').src=d.set.logo;
 $('nav').innerHTML=Object.keys(views).filter(k=>k!='Receipt'&&(k=='Admin'||allowed(k))&&(k!='Admin'||isAdmin)&&(k=='Admin'||auth.cid)).map(k=>`<button data-t="${k}" ${k==tab?'aria-current="page"':''}>${labels[k]||k}</button>`).join('')+'<button data-a="logout">Log out</button>';
-$('main').innerHTML=(msg?`<p role="alert">${esc(msg)}</p>`:'')+views[tab]()}
+$('main').innerHTML=(msg?`<p role="alert">${esc(msg)}</p>`:'')+feeNote()+views[tab]()}
 function done(){save();draw()}
-document.addEventListener('change',e=>{const id=e.target.dataset&&e.target.dataset.mode;if(id)call({act:'mode',target:id,mode:e.target.value,cid:''},r=>{clinics=r.clinics;if(auth.cid==id)d.set.mode=e.target.value;draw()})});
+function setDue(id,due){call({act:'due',target:id,due,cid:''},r=>{clinics=r.clinics;draw()})}
+document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.due)return setDue(e.target.dataset.due,e.target.value);const id=e.target.dataset&&e.target.dataset.mode;if(id)call({act:'mode',target:id,mode:e.target.value,cid:''},r=>{clinics=r.clinics;if(auth.cid==id)d.set.mode=e.target.value;draw()})});
 document.addEventListener('input',e=>{const c=e.target.dataset.c;if(c)buyer[c]=e.target.value});
 document.addEventListener('submit',e=>{e.preventDefault();const f=e.target,k=f.dataset.f;let v=Object.fromEntries(new FormData(f));
 if(k=='login'){const id=v.cid.trim();return login({cid:id.toLowerCase()==='plus tech'?'':id,pw:v.pw})}
+if(k=='photo'){const img=new Image();img.onload=()=>{const c=document.createElement('canvas');let w=700,q=.7,out;do{const r=Math.min(1,w/Math.max(img.width,img.height));c.width=img.width*r;c.height=img.height*r;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);out=c.toDataURL('image/jpeg',q);w*=.85;q=Math.max(.4,q-.05)}while(out.length>45000);
+msg='Uploading...';draw();call({act:'addPhoto',img:out,cap:v.cap,cid:''},r=>{photos=r.gallery;msg='';draw()})};img.onerror=()=>{msg='This photo could not be read. Use a JPG or PNG.';draw()};img.src=URL.createObjectURL(v.photo);return}
 if(k=='clinic')return call(Object.assign({act:'addClinic'},v,{cid:''}),take);
 if(k=='sale'){const m=d.med.find(x=>x.id==v.mid),q=+v.qty,used=cart.filter(x=>x.id==v.mid).reduce((t,x)=>t+x.q,0);if(!m||q+used>m.qty){msg='Not enough stock.';return draw()}msg='';cart.push({id:m.id,n:m.name,b:m.batch,e:m.exp,h:m.hsn||'',g:+m.gst||0,p:+m.price,q});return draw()}
 if(k=='checkout'){if(!cart.length){msg='Add at least one medicine first.';return draw()}v={cust:buyer.cust.trim(),mob:buyer.mob.trim()};buyer={cust:'',mob:''};msg='';cart.forEach(x=>d.med.find(m=>m.id==x.id).qty-=x.q);const b={id:Date.now(),no:d.bill.length+1,pid:'',cust:[v.cust,v.mob].filter(Boolean).join(', '),item:cart.map(x=>x.n+' x '+x.q).join(', '),lines:JSON.stringify(cart),amt:Math.round(cart.reduce((t,x)=>t+x.q*x.p,0)*100)/100,paidOn:today()};d.bill.push(b);cart=[];save();rc=receipt(b);tab='Receipt';return draw()}
@@ -95,6 +104,8 @@ if(b.dataset.t){tab=b.dataset.t;msg='';return draw()}
 const a=b.dataset.a,id=b.dataset.id;if(!a)return;
 if(a=='print')return window.print();
 if(a=='logout'){forget();auth=null;isAdmin=false;tab='Dashboard';msg='';return draw()}
+if(a=='paid'){const c=clinics.find(c=>c.id==id),x=new Date((c.due||today())+'T12:00');x.setMonth(x.getMonth()+1);return setDue(id,x.toLocaleDateString('en-CA'))}
+if(a=='delphoto')return call({act:'delPhoto',target:id,cid:''},r=>{photos=r.gallery;draw()});
 if(a=='open'){auth.cid=id;return call({},r=>{tab='Dashboard';take(r)})}
 if(a=='toggle'){const c=auth.cid;return call({act:'toggle',target:id,cid:''},r=>{clinics=r.clinics;draw()})}
 if(a=='rb'){rc=receipt(d.bill.find(x=>x.id==id));tab='Receipt';return draw()}
@@ -109,5 +120,6 @@ done()});
 if(document.querySelector)document.querySelector('header').insertAdjacentHTML('beforeend','<button id="menu" aria-label="Menu" aria-expanded="false">☰</button>');
 draw();
 if(saved()){if(page=='Login')login(saved());else if(page=='Home')location.replace('login.html')}
-if(window.google)google.script.run.withSuccessHandler(n=>{live=n;if(!auth&&page=='Home')draw()}).publicStats();;
+if(window.google)google.script.run.withSuccessHandler(n=>{live=n;if(!auth&&page=='Home')draw()}).publicStats();
+if(window.google)google.script.run.withSuccessHandler(g=>{photos=g||[];if(auth?tab=='Admin':page=='Home')draw()}).publicGallery();;
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
