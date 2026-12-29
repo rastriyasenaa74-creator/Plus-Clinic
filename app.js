@@ -88,6 +88,8 @@ if(k=='bill')v.amt=+v.amt;
 if(k=='adm'){if(d.adm.some(a=>!a.out&&(+a.bed==+v.bed||a.pid==v.pid))){msg='This bed is occupied or the patient is already admitted.';return draw()}v.date=today()}
 d[k].push(v);done()});
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+if(b.id=='menu'){const o=$('nav').classList.toggle('open');b.setAttribute('aria-expanded',o);return}
+if(b.dataset.t||b.dataset.p||b.dataset.a=='logout'){$('nav').classList.remove('open');$('menu').setAttribute('aria-expanded',false)}
 if(b.dataset.p){location.href=FILES[b.dataset.p];return}
 if(b.dataset.t){tab=b.dataset.t;msg='';return draw()}
 const a=b.dataset.a,id=b.dataset.id;if(!a)return;
@@ -104,6 +106,7 @@ if(a=='done')d.opd.find(o=>o.id==id).done=true;
 if(a=='pay')d.bill.find(o=>o.id==id).paidOn=today();
 if(a=='out')d.adm.find(o=>o.id==id).out=today();
 done()});
+if(document.querySelector)document.querySelector('header').insertAdjacentHTML('beforeend','<button id="menu" aria-label="Menu" aria-expanded="false">☰</button>');
 draw();
 if(saved()){if(page=='Login')login(saved());else if(page=='Home')location.replace('login.html')}
 if(window.google)google.script.run.withSuccessHandler(n=>{live=n;if(!auth&&page=='Home')draw()}).publicStats();;
